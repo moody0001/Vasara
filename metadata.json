@@ -1,0 +1,6 @@
+{
+  "name": "Vasara — Digital Wardrobe",
+  "description": "Pastel digital wardrobe for organizing clothes into collections, pairing outfits with original anime stylists, Indian undertone colour guidance, and 2D virtual try-on.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'gender', 'size', 'bodyShape',
+        'weightKg', 'heightCm', 'skinToneId', 'undertone',
+        'faceConsentAccepted', 'characterCompleted', 'collections',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'gender', 'size', 'bodyShape',
+        'weightKg', 'heightCm', 'skinToneId', 'undertone',
+        'hairStyle', 'hairColorHex',
+        'facePhotoUrl', 'fullBodyPhotoUrl', 'faceConsentAccepted', 'characterCompleted',
+        'buddyId', 'collections', 'createdAt', 'updatedAt'
+      ])
+      && data.uid == userId
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.gender in ['Woman', 'Man', 'Non-Binary']
+      && data.size in ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+      && data.bodyShape in ['Hourglass', 'Pear', 'Rectangle', 'Inverted Triangle', 'Athletic']
+      && data.weightKg is number && data.weightKg >= 30 && data.weightKg <= 250
+      && data.heightCm is number && data.heightCm >= 120 && data.heightCm <= 220
+      && data.skinToneId is string && data.skinToneId.size() >= 1 && data.skinToneId.size() <= 40
+      && data.undertone in ['Warm', 'Cool', 'Neutral']
+      && (!('hairStyle' in data) || data.hairStyle in ['long-wavy', 'long-straight', 'shoulder-bob', 'short-crop', 'bun-updo', 'curly-medium'])
+      && (!('hairColorHex' in data) || (data.hairColorHex is string && data.hairColorHex.size() >= 4 && data.hairColorHex.size() <= 16))
+      && (!('facePhotoUrl' in data) || data.facePhotoUrl == null || (data.facePhotoUrl is string && data.facePhotoUrl.size() <= 450000))
+      && (!('fullBodyPhotoUrl' in data) || data.fullBodyPhotoUrl == null || (data.fullBodyPhotoUrl is string && data.fullBodyPhotoUrl.size() <= 450000))
+      && data.faceConsentAccepted is bool
+      && data.characterCompleted is bool
+      && (!('buddyId' in data) || data.buddyId in ['mochi', 'cocoa', 'honey', 'pip', 'pebble'])
+      && data.collections is list && data.collections.size() <= 30
+      && (data.collections.size() == 0 || data.collections[0] is string)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWardrobeItem(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'category', 'colorName', 'colorHex',
+        'collections', 'isIndianWear', 'priceInr', 'wearCount',
+        'circularStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'category', 'colorName', 'colorHex',
+        'imageUrl', 'collections', 'isIndianWear', 'priceInr', 'wearCount',
+        'circularStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.category in ['cap', 'jewellery', 'top', 'bottom', 'shoes', 'dupatta', 'bag', 'outerwear', 'dress']
+      && data.colorName is string && data.colorName.size() >= 1 && data.colorName.size() <= 50
+      && data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 16
+      && (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 450000))
+      && data.collections is list && data.collections.size() <= 20
+      && (data.collections.size() == 0 || data.collections[0] is string)
+      && data.isIndianWear is bool
+      && data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 1000000
+      && data.wearCount is number && data.wearCount >= 0 && data.wearCount <= 10000
+      && data.circularStatus in ['active', 'sell', 'donate', 'upcycle']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedOutfit(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'collectionName', 'occasion',
+        'itemIds', 'score', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'collectionName', 'occasion',
+        'itemIds', 'score', 'createdAt'
+      ])
+      && data.ownerId == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.collectionName is string && data.collectionName.size() >= 1 && data.collectionName.size() <= 60
+      && data.occasion is string && data.occasion.size() >= 1 && data.occasion.size() <= 50
+      && data.itemIds is list && data.itemIds.size() >= 1 && data.itemIds.size() <= 15
+      && data.itemIds[0] is string
+      && data.score is number && data.score >= 1 && data.score <= 10
+      && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'gender', 'size', 'bodyShape', 'weightKg', 'heightCm',
+          'skinToneId', 'undertone', 'hairStyle', 'hairColorHex',
+          'facePhotoUrl', 'fullBodyPhotoUrl', 'faceConsentAccepted',
+          'characterCompleted', 'buddyId', 'collections', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /wardrobe/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidWardrobeItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidWardrobeItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'colorName', 'colorHex', 'imageUrl',
+            'collections', 'isIndianWear', 'priceInr', 'wearCount',
+            'circularStatus', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /savedOutfits/{outfitId} {
+        allow get: if isValidId(userId) && isValidId(outfitId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(outfitId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedOutfit(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(outfitId) && isOwner(userId);
+      }
+    }
+  }
+}

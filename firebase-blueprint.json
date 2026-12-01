@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User style profile, body shape character settings, optional consented face photo, and custom collection names.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["Woman", "Man", "Non-Binary"] },
+        "size": { "type": "string", "enum": ["XS", "S", "M", "L", "XL", "XXL"] },
+        "bodyShape": { "type": "string", "enum": ["Hourglass", "Pear", "Rectangle", "Inverted Triangle", "Athletic"] },
+        "weightKg": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "skinToneId": { "type": "string", "maxLength": 40 },
+        "undertone": { "type": "string", "enum": ["Warm", "Cool", "Neutral"] },
+        "hairStyle": { "type": "string", "enum": ["long-wavy", "long-straight", "shoulder-bob", "short-crop", "bun-updo", "curly-medium"] },
+        "hairColorHex": { "type": "string", "maxLength": 16 },
+        "facePhotoUrl": { "type": "string", "maxLength": 450000 },
+        "fullBodyPhotoUrl": { "type": "string", "maxLength": 450000 },
+        "faceConsentAccepted": { "type": "boolean" },
+        "characterCompleted": { "type": "boolean" },
+        "buddyId": { "type": "string", "enum": ["mochi", "cocoa", "honey", "pip", "pebble"] },
+        "collections": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "gender",
+        "size",
+        "bodyShape",
+        "weightKg",
+        "heightCm",
+        "skinToneId",
+        "undertone",
+        "faceConsentAccepted",
+        "characterCompleted",
+        "collections",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WardrobeItem": {
+      "title": "WardrobeItem",
+      "description": "A garment, footwear, accessory, or jewellery item uploaded by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["cap", "jewellery", "top", "bottom", "shoes", "dupatta", "bag", "outerwear", "dress"] },
+        "colorName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "colorHex": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "collections": { "type": "array" },
+        "isIndianWear": { "type": "boolean" },
+        "priceInr": { "type": "number" },
+        "wearCount": { "type": "number" },
+        "circularStatus": { "type": "string", "enum": ["active", "sell", "donate", "upcycle"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "colorName",
+        "colorHex",
+        "collections",
+        "isIndianWear",
+        "priceInr",
+        "wearCount",
+        "circularStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedOutfit": {
+      "title": "SavedOutfit",
+      "description": "A custom-paired outfit saved by the user into a collection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "collectionName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "occasion": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "itemIds": { "type": "array" },
+        "score": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "collectionName", "occasion", "itemIds", "score", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and 2D body-shape character settings."
+    },
+    "/users/{userId}/wardrobe/{itemId}": {
+      "schema": { "$ref": "#/entities/WardrobeItem" },
+      "description": "User's private uploaded wardrobe items."
+    },
+    "/users/{userId}/savedOutfits/{outfitId}": {
+      "schema": { "$ref": "#/entities/SavedOutfit" },
+      "description": "User's saved outfit combinations."
+    }
+  }
+}
